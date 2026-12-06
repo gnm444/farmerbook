@@ -69,7 +69,50 @@ describe("PublicFarmerProfile", () => {
     );
   });
 
-  it("renders an honest empty state when a Farmer has no approved social links", () => {
+  it("shows additional published produce and links to the full store", () => {
+    const profile = getProfile("meera");
+    const listings = ["Tomatoes", "Onions", "Okra"].map((title, index) => ({
+      ...produceListings[0],
+      id: `produce-${index}`,
+      title,
+    }));
+    renderProfile(
+      <PublicFarmerProfile profile={profile} listings={listings} hasMoreListings reviews={[]} />,
+    );
+
+    expect(screen.getByRole("link", { name: /Okra/ })).toHaveAttribute("href", "/marketplace/produce-2");
+    expect(screen.getByRole("link", { name: "Show all" })).toHaveAttribute("href", "/store/meera_kulkarni");
+    expect(screen.getByText("3+ active lots")).toBeInTheDocument();
+  });
+
+  it("renders public farm contact details, references and mutual connections", () => {
+    renderProfile(
+      <PublicFarmerProfile
+        profile={getProfile("meera")}
+        listings={[]}
+        reviews={[]}
+        details={{
+          farmAddress: "Nashik, Maharashtra",
+          googleMapsUrl: "https://maps.app.goo.gl/example",
+          contactPhone: "+919000000000",
+          verificationLinks: [{ label: "Farm cooperative", url: "https://example.com/farm" }],
+          connections: [{ handle: "anjali_pawar", fullName: "Anjali Pawar" }],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Farm address")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View farm on Google Maps" }))
+      .toHaveAttribute("href", "https://maps.app.goo.gl/example");
+    expect(screen.getByRole("link", { name: "+919000000000" }))
+      .toHaveAttribute("href", "tel:+919000000000");
+    expect(screen.getByRole("link", { name: "Farm cooperative" }))
+      .toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByRole("heading", { name: "Mutual connections" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Anjali Pawar" })).toHaveAttribute("href", "/profile/anjali_pawar");
+  });
+
+  it("renders an empty state without inventing contact details or mutual connections", () => {
     const profile = getProfile("meera");
     renderProfile(
       <PublicFarmerProfile
@@ -81,5 +124,7 @@ describe("PublicFarmerProfile", () => {
     expect(
       screen.getByText("No approved social links are available yet."),
     ).toBeInTheDocument();
+    expect(screen.queryByText("Farm address")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Mutual connections" })).not.toBeInTheDocument();
   });
 });

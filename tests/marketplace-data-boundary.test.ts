@@ -190,4 +190,21 @@ describe("live marketplace data boundary", () => {
       expect(source).not.toContain("@/lib/demo-data");
     }
   });
+
+  it("limits a public profile to active listings from that seller", async () => {
+    mockSharedModules(true);
+    const client = createSupabaseClient({ data: [], error: null });
+    vi.doMock("@/lib/supabase/server", () => ({
+      createClient: vi.fn(async () => client),
+    }));
+    const { loadPublicListingsForSeller } = await import("@/features/marketplace/queries");
+
+    await expect(loadPublicListingsForSeller(testProfile.id, { limit: 12 })).resolves.toEqual([]);
+
+    expect(client.from).toHaveBeenCalledWith("produce_listings");
+    const query = client.from.mock.results[0].value;
+    expect(query.eq).toHaveBeenCalledWith("farmer_id", testProfile.id);
+    expect(query.eq).toHaveBeenCalledWith("status", "active");
+    expect(query.limit).toHaveBeenCalledWith(12);
+  });
 });

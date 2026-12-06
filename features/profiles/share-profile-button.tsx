@@ -17,23 +17,34 @@ export function ShareProfileButton({
 }) {
   const t = useTranslations("publicProfile");
   const [status, setStatus] = useState("");
+  const [manualLink, setManualLink] = useState("");
 
   async function shareProfile() {
-    const url = `${window.location.origin}/profile/${handle}`;
+    const url = `${window.location.origin}/profile/${encodeURIComponent(handle)}`;
     setStatus("");
-    try {
-      if (navigator.share) {
+    setManualLink("");
+    if (navigator.share) {
+      try {
         await navigator.share({
           title: t("shareTitle", { name: fullName }),
           text: t("shareText", { name: fullName }),
           url,
         });
-      } else {
-        await navigator.clipboard.writeText(url);
-        setStatus(t("profileLinkCopied"));
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
       }
+    }
+
+    try {
+      if (!navigator.clipboard?.writeText) {
+        setManualLink(url);
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setStatus(t("profileLinkCopied"));
     } catch {
-      // Closing the operating-system share sheet is not an application error.
+      setManualLink(url);
     }
   }
 
@@ -42,7 +53,17 @@ export function ShareProfileButton({
       <button className={className} type="button" onClick={shareProfile}>
         <Share2 size={17} aria-hidden="true" /> {label ?? t("shareProfile")}
       </button>
-      {status ? <span className="sr-only" role="status">{status}</span> : null}
+      {status ? <span className="form-helper" role="status">{status}</span> : null}
+      {manualLink ? (
+        <input
+          aria-label={t("profileLink")}
+          className="input share-profile-fallback"
+          dir="ltr"
+          readOnly
+          value={manualLink}
+          onFocus={(event) => event.currentTarget.select()}
+        />
+      ) : null}
     </span>
   );
 }

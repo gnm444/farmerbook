@@ -298,6 +298,13 @@ export function OnboardingFlow({
         idempotencyKey: crypto.randomUUID(),
       });
       if (!completed.ok) {
+        if (completed.code === "HANDLE_CONFLICT") {
+          setStep("identity_location");
+          setFieldErrors({ "data.handle": [onboarding("handleTaken")] });
+          setError(onboarding("validationSummary"));
+          requestAnimationFrame(() => errorSummaryRef.current?.focus());
+          return;
+        }
         setError(
           completed.code === "REVISION_CONFLICT"
             ? onboarding("finishReload")
@@ -305,8 +312,9 @@ export function OnboardingFlow({
         );
         return;
       }
-      router.push(role === "agri_business" ? "/company" : "/feed");
-      router.refresh();
+      router.push(
+        role === "agri_business" ? "/company" : role === "farmer" ? "/settings/profile" : "/feed",
+      );
     });
   }
 

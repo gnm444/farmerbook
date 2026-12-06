@@ -3,10 +3,13 @@ import { notFound } from "next/navigation";
 import { PublicFooter } from "@/components/public-footer";
 import { PublicHeader } from "@/components/public-header";
 import { loadPublicListingsForSeller } from "@/features/marketplace/queries";
+import { loadPublicFarmerDetails } from "@/features/profiles/public-details";
 import { PublicFarmerProfile } from "@/features/profiles/public-farmer-profile";
 import { loadPublicFarmerProfile } from "@/features/profiles/queries";
 import { loadReviewsForSeller } from "@/features/reviews/queries";
 import { getServerI18n } from "@/lib/i18n";
+
+const harvestPreviewSize = 12;
 
 export async function generateMetadata({
   params,
@@ -57,9 +60,10 @@ export default async function PublicFarmerProfilePage({
   const profile = await loadPublicFarmerProfile(handle);
   if (!profile) notFound();
 
-  const [listings, reviews, i18n] = await Promise.all([
-    loadPublicListingsForSeller(profile.id),
+  const [listings, reviews, details, i18n] = await Promise.all([
+    loadPublicListingsForSeller(profile.id, { limit: harvestPreviewSize + 1 }),
     loadReviewsForSeller(profile.id),
+    loadPublicFarmerDetails(profile.handle),
     getServerI18n(),
   ]);
 
@@ -68,8 +72,10 @@ export default async function PublicFarmerProfilePage({
       <PublicHeader />
       <PublicFarmerProfile
         profile={profile}
-        listings={listings}
+        listings={listings.slice(0, harvestPreviewSize)}
+        hasMoreListings={listings.length > harvestPreviewSize}
         reviews={reviews}
+        details={details}
         locale={i18n.locale}
         messages={i18n.messages}
       />

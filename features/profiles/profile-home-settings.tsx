@@ -30,7 +30,7 @@ export function ProfileHomeSettings({
     startTransition(async () => {
       const result = await savePublicProfileAction(nextEnabled);
       if (!result.ok) {
-        setError(t("publicSaveFailed"));
+        setError(result.message ?? t("publicSaveFailed"));
         return;
       }
       setEnabled(nextEnabled);

@@ -194,6 +194,20 @@ describe("FarmerBook validation", () => {
     ).toBe(true);
   });
 
+  it.each([undefined, null, "", "  "])(
+    "treats an unset delivery radius (%s) as absent",
+    (radius) => {
+      expect(listingSchema.shape.deliveryRadiusKm.parse(radius)).toBeUndefined();
+    },
+  );
+
+  it("accepts an entered delivery radius and rejects invalid values", () => {
+    expect(listingSchema.shape.deliveryRadiusKm.parse("25")).toBe(25);
+    for (const value of [true, "0", "1.5", "2001"]) {
+      expect(listingSchema.shape.deliveryRadiusKm.safeParse(value).success).toBe(false);
+    }
+  });
+
   it("requires actionable buyer enquiry details and rejects bots", () => {
     const validEnquiry = {
       listingId: "nashik-roma-tomatoes",

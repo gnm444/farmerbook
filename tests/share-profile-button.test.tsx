@@ -39,4 +39,31 @@ describe("ShareProfileButton", () => {
     })));
     expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
   });
+
+  it("copies the public link if native sharing fails", async () => {
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: vi.fn().mockRejectedValue(new DOMException("Sharing failed", "NotAllowedError")),
+    });
+    renderButton(<ShareProfileButton handle="meera_kulkarni" fullName="Meera Kulkarni" />);
+    fireEvent.click(screen.getByRole("button", { name: "Share profile" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Profile link copied.");
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+      "http://localhost:3000/profile/meera_kulkarni",
+    );
+  });
+
+  it("offers a selectable link when clipboard access fails", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new DOMException("Blocked", "NotAllowedError")) },
+    });
+    renderButton(<ShareProfileButton handle="meera_kulkarni" fullName="Meera Kulkarni" />);
+    fireEvent.click(screen.getByRole("button", { name: "Share profile" }));
+
+    const field = await screen.findByRole("textbox", { name: "Public profile link" });
+    expect(field).toHaveValue("http://localhost:3000/profile/meera_kulkarni");
+    expect(field).toHaveAttribute("readonly");
+  });
 });

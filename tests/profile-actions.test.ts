@@ -27,6 +27,7 @@ function mockProfileAction(options: {
   accountRole?: string;
   rpcError?: { code?: string; message: string } | null;
   updateError?: { message: string } | null;
+  missingUpdate?: boolean;
 }) {
   const requireUser = vi.fn(async () => ({
     id: "profile-1",
@@ -40,7 +41,11 @@ function mockProfileAction(options: {
     },
   }));
   const rpc = vi.fn(async () => ({ data: { code: "COMPLETED" }, error: options.rpcError ?? null }));
-  const eq = vi.fn(async () => ({ error: options.updateError ?? null }));
+  const maybeSingle = vi.fn(async () => ({
+    data: options.missingUpdate ? null : { id: "profile-1" },
+    error: options.updateError ?? null,
+  }));
+  const eq = vi.fn(() => ({ select: vi.fn(() => ({ maybeSingle })) }));
   const update = vi.fn((values: Record<string, unknown>) => {
     void values;
     return { eq };
@@ -84,6 +89,21 @@ describe("profile action role and completion boundary", () => {
       message: "The profile could not be completed. Please check the details and try again.",
     });
     expect(JSON.stringify(result)).not.toContain("private database");
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it("tells a farmer how to recover from an already claimed profile handle", async () => {
+    const mocks = mockProfileAction({
+      onboardingComplete: false,
+      rpcError: { code: "23505", message: "database detail" },
+    });
+    const { saveProfileAction } = await import("@/features/profiles/actions");
+
+    await expect(saveProfileAction(profileInput)).resolves.toEqual({
+      ok: false,
+      code: "HANDLE_CONFLICT",
+      message: "That public handle is already in use. Choose a different handle.",
+    });
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
@@ -161,5 +181,40 @@ describe("profile action role and completion boundary", () => {
       state: profileInput.state,
     });
     expect(mocks.eq).toHaveBeenCalledWith("id", "profile-1");
+  });
+
+  it("allows settings to save without overwriting categories set during resumable onboarding", async () => {
+    const mocks = mockProfileAction({ onboardingComplete: true });
+    const { saveProfileAction } = await import("@/features/profiles/actions");
+
+    await expect(saveProfileAction({ ...profileInput, crops: undefined })).resolves.toEqual({
+      ok: true,
+      demo: false,
+    });
+    expect(mocks.update.mock.calls[0]?.[0]).not.toHaveProperty("crops");
+  });
+
+  it("reports an edit failure when the owner's profile was no longer writable", async () => {
+    mockProfileAction({ onboardingComplete: true, missingUpdate: true });
+    const { saveProfileAction } = await import("@/features/profiles/actions");
+    await expect(saveProfileAction(profileInput)).resolves.toMatchObject({ ok: false });
+  });
+
+  it("normalizes scheme-less website links and rejects malformed links without throwing", async () => {
+    const mocks = mockProfileAction({ onboardingComplete: true });
+    const { saveProfileAction } = await import("@/features/profiles/actions");
+
+    await expect(saveProfileAction({
+      ...profileInput,
+      socialLinks: { website: "example.org/farm" },
+    })).resolves.toMatchObject({ ok: true });
+    expect(mocks.update.mock.calls[0]?.[0]).toMatchObject({
+      website_url: "https://example.org/farm",
+    });
+    await expect(saveProfileAction({
+      ...profileInput,
+      socialLinks: { website: "example.org invalid" },
+    })).resolves.toMatchObject({ ok: false });
+    expect(mocks.update).toHaveBeenCalledOnce();
   });
 });

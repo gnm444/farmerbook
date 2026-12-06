@@ -165,10 +165,15 @@ export function OnboardingForm({
         participantType: legacyParticipantType(details.accountRole),
       });
       if (!result.ok) {
-        setError(onboarding("finishError"));
+        if ("code" in result && result.code === "HANDLE_CONFLICT") {
+          setStep(2);
+          setError(onboarding("handleTaken"));
+        } else {
+          setError(result.message ?? onboarding("finishError"));
+        }
         return;
       }
-      router.push("/feed");
+      router.push(details.accountRole === "farmer" ? "/settings/profile" : "/feed");
     });
   }
 
@@ -308,7 +313,12 @@ export function OnboardingForm({
             <button
               className="button"
               type="button"
-              onClick={() => setStep(3)}
+            onClick={(event) => {
+              if (event.currentTarget.form?.reportValidity()) {
+                setError("");
+                setStep(3);
+              }
+            }}
             >
               {common("continue")} <ChevronRight size={17} aria-hidden="true" />
             </button>
@@ -500,9 +510,9 @@ export function OnboardingForm({
               {isPending ? common("saving") : onboarding("finishProfile")}
             </button>
           </div>
-          {error ? <p className="form-error">{error}</p> : null}
         </>
       ) : null}
+      {error ? <p className="form-error" role="alert">{error}</p> : null}
     </form>
   );
 }
@@ -524,7 +534,8 @@ function SocialInput({
       <input
         className="input"
         id={`social-${id}`}
-        type="url"
+        type="text"
+        inputMode="url"
         placeholder="https://"
         dir="auto"
         value={value}

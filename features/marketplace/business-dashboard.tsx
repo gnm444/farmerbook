@@ -34,6 +34,7 @@ import {
 } from "./actions";
 import { ListingImage } from "./listing-image";
 import { useTranslations } from "@/components/locale-provider";
+import { ShareProfileButton } from "@/features/profiles/share-profile-button";
 import {
   agricultureCategoriesForContext,
   type AgricultureCategorySlug,
@@ -73,6 +74,7 @@ export function BusinessDashboard({
     "overview",
   );
   const [showCreate, setShowCreate] = useState(false);
+  const [listingError, setListingError] = useState("");
   const [selectedLead, setSelectedLead] = useState<MarketEnquiry | null>(null);
   const [toast, setToast] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -137,8 +139,10 @@ export function BusinessDashboard({
 
   function createListing(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setListingError("");
     const form = new FormData(event.currentTarget);
     const crop = String(form.get("crop") ?? "");
+    const deliveryRadiusKm = String(form.get("deliveryRadiusKm") ?? "").trim();
     const input = {
       title: form.get("title"),
       crop,
@@ -153,7 +157,7 @@ export function BusinessDashboard({
       harvestEnd: form.get("harvestEnd"),
       availableUntil: form.get("availableUntil"),
       grade: form.get("grade"),
-      deliveryRadiusKm: form.get("deliveryRadiusKm"),
+      deliveryRadiusKm: deliveryRadiusKm || undefined,
       deliveryOptions: form.getAll("deliveryOptions"),
       certifications: form.getAll("certifications"),
     };
@@ -161,7 +165,7 @@ export function BusinessDashboard({
     startTransition(async () => {
       const result = await createListingAction(input);
       if (!result.ok) {
-        setToast(result.message ?? "The listing could not be published.");
+        setListingError(result.message ?? "The listing could not be published.");
         return;
       }
 
@@ -182,7 +186,7 @@ export function BusinessDashboard({
         availableUntil: String(input.availableUntil),
         grade: String(input.grade),
         deliveryOptions: input.deliveryOptions.map(String),
-        deliveryRadiusKm: Number(input.deliveryRadiusKm),
+        deliveryRadiusKm: deliveryRadiusKm ? Number(deliveryRadiusKm) : undefined,
         certifications: input.certifications.map(String),
         status: "active",
         viewCount: 0,
@@ -198,6 +202,11 @@ export function BusinessDashboard({
       setActiveView("listings");
       setToast("Your produce listing is live and ready to share.");
     });
+  }
+
+  function openListingForm() {
+    setListingError("");
+    setShowCreate(true);
   }
 
   async function shareStore() {
@@ -232,12 +241,21 @@ export function BusinessDashboard({
             every buyer from enquiry to repeat business.
           </p>
           <div className="business-hero__actions">
-            <button className="button" type="button" onClick={() => setShowCreate(true)}>
+            <button className="button" type="button" onClick={openListingForm}>
               <Plus size={17} aria-hidden="true" /> Add produce listing
             </button>
             <button className="button button--secondary" type="button" onClick={shareStore}>
               <Share2 size={17} aria-hidden="true" /> Share storefront
             </button>
+            {currentUser.accountRole === "farmer" && (
+              currentUser.publicProfileEnabled ? (
+                <ShareProfileButton handle={currentUser.handle} fullName={currentUser.fullName} />
+              ) : (
+                <Link className="button button--secondary" href="/settings/profile#profile-home-title">
+                  Publish public profile
+                </Link>
+              )
+            )}
           </div>
         </div>
         <div className="business-score">
@@ -375,7 +393,7 @@ export function BusinessDashboard({
               <h2>Your produce listings</h2>
               <p>Keep availability current so buyers can trust what they see.</p>
             </div>
-            <button className="button" type="button" onClick={() => setShowCreate(true)}>
+            <button className="button" type="button" onClick={openListingForm}>
               <PackagePlus size={17} aria-hidden="true" /> New listing
             </button>
           </div>
@@ -402,9 +420,11 @@ export function BusinessDashboard({
                     <span><MessageSquareText size={14} aria-hidden="true" /> {listing.enquiryCount}</span>
                   </div>
                   <div className="managed-listing__actions">
-                    <Link className="button button--secondary button--small" href={`/marketplace/${listing.id}`}>
-                      View
-                    </Link>
+                    {listing.status === "active" ? (
+                      <Link className="button button--secondary button--small" href={`/marketplace/${listing.id}`}>
+                        View
+                      </Link>
+                    ) : null}
                     <label className="status-select">
                       <span className="sr-only">Listing status</span>
                       <select
@@ -523,8 +543,8 @@ export function BusinessDashboard({
                   <input className="input" name="minOrder" type="number" min="1" required />
                 </label>
                 <label className="field">
-                  <span>Delivery radius (km)</span>
-                  <input className="input" name="deliveryRadiusKm" type="number" min="1" defaultValue="50" />
+                  <span>Delivery radius (km, optional)</span>
+                  <input className="input" name="deliveryRadiusKm" type="number" min="1" max="2000" />
                 </label>
               </div>
               <div className="form-row">
@@ -557,6 +577,7 @@ export function BusinessDashboard({
                   by FarmerBook.
                 </small>
               </fieldset>
+              {listingError ? <p className="form-error" role="alert">{listingError}</p> : null}
               <div className="dialog-actions">
                 <button className="button button--secondary" type="button" onClick={() => setShowCreate(false)}>Cancel</button>
                 <button className="button" type="submit" disabled={isPending}>

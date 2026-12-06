@@ -27,9 +27,17 @@ export function ProfileSettingsForm({
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
+  const [publicIdentity, setPublicIdentity] = useState({
+    handle: profile.handle,
+    fullName: profile.fullName,
+  });
+  const [cropsEdited, setCropsEdited] = useState(false);
   const initialCategorySelection = agricultureSelectionFromLabels(profile.crops);
   const [selectedCategorySlugs, setSelectedCategorySlugs] = useState(
-    initialCategorySelection.selectedSlugs,
+    () =>
+      profile.crops.length
+        ? initialCategorySelection.selectedSlugs
+        : profile.categoryAffinities.map((affinity) => affinity.categorySlug),
   );
   const [customCategoryLabels, setCustomCategoryLabels] = useState(
     initialCategorySelection.customLabels,
@@ -55,19 +63,18 @@ export function ProfileSettingsForm({
         onSubmit={(event) => {
           event.preventDefault();
           const form = new FormData(event.currentTarget);
+          const fullName = String(form.get("fullName") ?? "").trim();
+          const handle = String(form.get("handle") ?? "");
           setError("");
           startTransition(async () => {
             const result = await saveProfileAction({
-              fullName: form.get("fullName"),
-              handle: form.get("handle"),
+              fullName,
+              handle,
               participantType: profile.participantType,
               accountRole: profile.accountRole,
               district: form.get("district"),
               state: form.get("state"),
-              crops: String(form.get("crops") ?? "")
-                .split(",")
-                .map((crop) => crop.trim())
-                .filter(Boolean),
+              ...(cropsEdited ? { crops } : {}),
               bio: form.get("bio"),
               experienceYears: profile.experienceYears,
               farmingMethod: form.get("farmingMethod") || undefined,
@@ -80,9 +87,10 @@ export function ProfileSettingsForm({
               },
             });
             if (!result.ok) {
-              setError(t("changesFailed"));
+              setError(result.message ?? t("changesFailed"));
               return;
             }
+            setPublicIdentity({ fullName, handle });
             setToast(t("changesSaved"));
           });
         }}
@@ -103,8 +111,8 @@ export function ProfileSettingsForm({
               initialPath={profile.coverPath}
             />
             <ProfileHomeSettings
-              handle={profile.handle}
-              fullName={profile.fullName}
+              handle={publicIdentity.handle}
+              fullName={publicIdentity.fullName}
               initialEnabled={profile.publicProfileEnabled}
             />
           </>
@@ -198,7 +206,6 @@ export function ProfileSettingsForm({
             </div>
           ) : null}
         </div>
-        <input type="hidden" name="crops" value={crops.join(", ")} />
         <AgricultureCategoryPicker
           title={
             profile.accountRole === "farmer"
@@ -210,8 +217,14 @@ export function ProfileSettingsForm({
           context="profile"
           selectedSlugs={selectedCategorySlugs}
           customLabels={customCategoryLabels}
-          onSelectedSlugsChange={setSelectedCategorySlugs}
-          onCustomLabelsChange={setCustomCategoryLabels}
+          onSelectedSlugsChange={(slugs) => {
+            setSelectedCategorySlugs(slugs);
+            setCropsEdited(true);
+          }}
+          onCustomLabelsChange={(labels) => {
+            setCustomCategoryLabels(labels);
+            setCropsEdited(true);
+          }}
           maxTotalSelections={8}
           maxCustomLabels={3}
           maxCustomLabelLength={40}
@@ -231,7 +244,8 @@ export function ProfileSettingsForm({
                 className="input"
                 id="settings-website"
                 name="website"
-                type="url"
+                type="text"
+                inputMode="url"
                 placeholder="https://"
                 defaultValue={profile.socialLinks.website}
               />
@@ -242,7 +256,8 @@ export function ProfileSettingsForm({
                 className="input"
                 id="settings-linkedin"
                 name="linkedin"
-                type="url"
+                type="text"
+                inputMode="url"
                 placeholder="https://www.linkedin.com/..."
                 defaultValue={profile.socialLinks.linkedin}
               />
@@ -255,7 +270,8 @@ export function ProfileSettingsForm({
                 className="input"
                 id="settings-instagram"
                 name="instagram"
-                type="url"
+                type="text"
+                inputMode="url"
                 placeholder="https://www.instagram.com/..."
                 defaultValue={profile.socialLinks.instagram}
               />
@@ -266,7 +282,8 @@ export function ProfileSettingsForm({
                 className="input"
                 id="settings-facebook"
                 name="facebook"
-                type="url"
+                type="text"
+                inputMode="url"
                 placeholder="https://www.facebook.com/..."
                 defaultValue={profile.socialLinks.facebook}
               />
@@ -278,7 +295,8 @@ export function ProfileSettingsForm({
               className="input"
               id="settings-youtube"
               name="youtube"
-              type="url"
+                type="text"
+                inputMode="url"
               placeholder="https://www.youtube.com/..."
               defaultValue={profile.socialLinks.youtube}
             />
@@ -289,7 +307,7 @@ export function ProfileSettingsForm({
             {isPending ? common("saving") : t("saveChanges")}
           </button>
         </div>
-        {error ? <p className="form-error">{error}</p> : null}
+        {error ? <p className="form-error" role="alert">{error}</p> : null}
       </form>
       {toast ? (
         <div className="toast" role="status">

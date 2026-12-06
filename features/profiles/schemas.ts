@@ -39,21 +39,26 @@ const participantTypeSchema = z.enum([
 
 function optionalSocialUrl(hostnames?: string[]) {
   return z.preprocess(
-    (value) =>
-      typeof value === "string" && value.trim() === ""
-        ? undefined
-        : value,
+    (value) => {
+      if (typeof value !== "string") return value;
+      const trimmed = value.trim();
+      if (!trimmed) return undefined;
+      if (/^[a-z][a-z\d+.-]*:/i.test(trimmed)) {
+        return trimmed.replace(/^https:/i, "https:");
+      }
+      return `https://${trimmed}`;
+    },
     z
       .string()
       .trim()
       .url("Enter a complete https:// URL.")
       .max(300)
-      .refine((value) => new URL(value).protocol === "https:", {
+      .refine((value) => !URL.canParse(value) || new URL(value).protocol === "https:", {
         message: "Social links must use https://.",
       })
       .refine(
         (value) => {
-          if (!hostnames?.length) return true;
+          if (!hostnames?.length || !URL.canParse(value)) return true;
           const hostname = new URL(value).hostname.toLowerCase();
           return hostnames.some(
             (allowed) => hostname === allowed || hostname.endsWith(`.${allowed}`),
@@ -73,56 +78,71 @@ export const socialLinksSchema = z.object({
   youtube: optionalSocialUrl(["youtube.com", "youtu.be"]),
 });
 
-export const profileSchema = z
-  .object({
-    fullName: z.string().trim().min(2).max(80),
-    handle: handleSchema,
-    participantType: participantTypeSchema.default("farmer"),
-    accountRole: accountRoleSchema.default("farmer"),
-    district: z.string().trim().min(2).max(80),
-    state: z.string().trim().min(2).max(80),
-    crops: z.array(z.string().trim().min(1).max(40)).max(8).default([]),
-    bio: z.string().trim().max(500).default(""),
-    preferredLanguage: z.enum(["en", "hi", "mr"]).optional(),
-    preferredLocale: z
-      .custom<SupportedLocale>(isSupportedLocale, "Choose a supported language.")
-      .optional(),
-    experienceYears: z.number().int().min(0).max(80).optional(),
-    farmingMethod: farmingMethodSchema.optional(),
-    socialLinks: socialLinksSchema.default({}),
-    termsAccepted: z.boolean().optional(),
-  })
-  .superRefine((data, context) => {
-    if (data.accountRole === "farmer") {
-      if (!data.farmingMethod) {
-        context.addIssue({
-          code: "custom",
-          path: ["farmingMethod"],
-          message: "Choose a farming method.",
-        });
-      }
-      if (!data.crops.length) {
-        context.addIssue({
-          code: "custom",
-          path: ["crops"],
-          message: "Choose at least one crop.",
-        });
-      }
-    }
+const cropNamesSchema = z.array(z.string().trim().min(1).max(40)).max(8);
 
-    if (data.accountRole === "wholesaler" && !data.crops.length) {
-      context.addIssue({
-        code: "custom",
-        path: ["crops"],
-        message: "Choose at least one produce category.",
-      });
-    }
+const baseProfileSchema = z.object({
+  fullName: z.string().trim().min(2).max(80),
+  handle: handleSchema,
+  participantType: participantTypeSchema.default("farmer"),
+  accountRole: accountRoleSchema.default("farmer"),
+  district: z.string().trim().min(2).max(80),
+  state: z.string().trim().min(2).max(80),
+  crops: cropNamesSchema.default([]),
+  bio: z.string().trim().max(500).default(""),
+  preferredLanguage: z.enum(["en", "hi", "mr"]).optional(),
+  preferredLocale: z
+    .custom<SupportedLocale>(isSupportedLocale, "Choose a supported language.")
+    .optional(),
+  experienceYears: z.number().int().min(0).max(80).optional(),
+  farmingMethod: farmingMethodSchema.optional(),
+  socialLinks: socialLinksSchema.default({}),
+  termsAccepted: z.boolean().optional(),
+});
 
-    if (data.accountRole !== "farmer" && data.farmingMethod) {
+function validateProfileRole(
+  data: {
+    accountRole: z.infer<typeof accountRoleSchema>;
+    farmingMethod?: z.infer<typeof farmingMethodSchema>;
+    crops?: string[];
+  },
+  context: z.RefinementCtx,
+) {
+  if (data.accountRole === "farmer") {
+    if (!data.farmingMethod) {
       context.addIssue({
         code: "custom",
         path: ["farmingMethod"],
-        message: "Farming method applies only to Farmer accounts.",
+        message: "Choose a farming method.",
       });
     }
-  });
+    if (data.crops?.length === 0) {
+      context.addIssue({
+        code: "custom",
+        path: ["crops"],
+        message: "Choose at least one crop.",
+      });
+    }
+  }
+
+  if (data.accountRole === "wholesaler" && data.crops?.length === 0) {
+    context.addIssue({
+      code: "custom",
+      path: ["crops"],
+      message: "Choose at least one produce category.",
+    });
+  }
+
+  if (data.accountRole !== "farmer" && data.farmingMethod) {
+    context.addIssue({
+      code: "custom",
+      path: ["farmingMethod"],
+      message: "Farming method applies only to Farmer accounts.",
+    });
+  }
+}
+
+export const profileSchema = baseProfileSchema.superRefine(validateProfileRole);
+
+export const editableProfileSchema = baseProfileSchema
+  .extend({ crops: cropNamesSchema.optional() })
+  .superRefine(validateProfileRole);

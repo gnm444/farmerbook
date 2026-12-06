@@ -180,16 +180,18 @@ export async function loadPublicListings(): Promise<ProduceListing[]> {
 
 export async function loadPublicListingsForSeller(
   sellerId: string,
+  { limit }: { limit?: number } = {},
 ): Promise<ProduceListing[]> {
   if (!isSupabaseConfigured()) return [];
 
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const query = supabase
     .from("produce_listings")
     .select(listingColumns)
     .eq("farmer_id", sellerId)
     .eq("status", "active")
     .order("created_at", { ascending: false });
+  const { data, error } = await (limit === undefined ? query : query.limit(limit));
 
   if (error) {
     throwDataUnavailable("marketplace.profile-listings");

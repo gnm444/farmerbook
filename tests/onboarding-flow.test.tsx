@@ -186,6 +186,34 @@ describe("six-step onboarding flow", () => {
     }
   });
 
+  it.each([
+    { result: { ok: false, code: "HANDLE_CONFLICT", revision: 7 }, conflict: true },
+    { result: { ok: true, code: "COMPLETED", revision: 7, data: {} }, conflict: false },
+  ])("recovers from a taken handle or opens Farmer settings on completion", async ({ result, conflict }) => {
+    const review = progress({
+      revision: 5,
+      currentStep: "review_visibility",
+      accountRole: "farmer",
+      status: "in_progress",
+      selectedCategorySlugs: ["tomato"],
+      completedSteps: ["language", "role", "identity_location", "agriculture", "role_details"],
+      reviewVisibility: { profileVisibility: "public", termsAccepted: true },
+    });
+    actionMocks.save.mockResolvedValue({ ok: true, code: "SAVED", revision: 6, data: review });
+    actionMocks.finalize.mockResolvedValue(result);
+    renderFlow(review);
+    fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+
+    if (conflict) {
+      expect(await screen.findByText("That public handle is already in use. Choose a different handle."))
+        .toBeVisible();
+      expect(screen.getByRole("textbox", { name: "Public handle" })).toHaveAttribute("aria-invalid", "true");
+      expect(routerMocks.push).not.toHaveBeenCalled();
+    } else {
+      await waitFor(() => expect(routerMocks.push).toHaveBeenCalledWith("/settings/profile"));
+    }
+  });
+
   it("shows review state for locale options without marking English beta", () => {
     renderFlow(
       progress({

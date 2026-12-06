@@ -9,6 +9,7 @@ import {
   MapPin,
   MessageCircle,
   PackageSearch,
+  Phone,
   ShieldCheck,
   Sprout,
   Star,
@@ -36,6 +37,7 @@ import {
 } from "@/lib/i18n";
 import { ShareProfileButton } from "./share-profile-button";
 import { OrganicCertificationLabel } from "./organic-certification";
+import type { PublicFarmerDetails } from "./public-details";
 
 type PublicProfileTranslator = (
   name: MessageName<"publicProfile">,
@@ -83,7 +85,7 @@ function networkLabel(
   locale: SupportedLocale,
   t: PublicProfileTranslator,
 ) {
-  if (!profile.followers && !profile.following) return t("newProfile");
+  if (!profile.followers && !profile.following) return null;
   return t("networkCount", {
     followers: formatNumber(profile.followers, locale),
     following: formatNumber(profile.following, locale),
@@ -93,14 +95,18 @@ function networkLabel(
 export function PublicFarmerProfile({
   profile,
   listings,
+  hasMoreListings = false,
   reviews,
+  details,
   isExample = false,
   locale = DEFAULT_LOCALE,
   messages = englishMessages,
 }: {
   profile: FarmerProfile;
   listings: ProduceListing[];
+  hasMoreListings?: boolean;
   reviews: MarketReview[];
+  details?: PublicFarmerDetails;
   isExample?: boolean;
   locale?: SupportedLocale;
   messages?: Messages;
@@ -126,6 +132,8 @@ export function PublicFarmerProfile({
   const approvedSocialLinks = Object.entries(profile.socialLinks).filter(
     (entry): entry is [string, string] => typeof entry[1] === "string",
   );
+  const listingCount = `${formatNumber(listings.length, locale)}${hasMoreListings ? "+" : ""}`;
+  const network = networkLabel(profile, locale, t);
 
   return (
     <main className="public-farmer-page">
@@ -184,7 +192,7 @@ export function PublicFarmerProfile({
                     <MapPin size={15} aria-hidden="true" /> {profile.district},{" "}
                     {profile.state} · <a href="#contact">{t("contactLinks")}</a>
                   </p>
-                  <p className="public-farmer-network">{networkLabel(profile, locale, t)}</p>
+                  {network ? <p className="public-farmer-network">{network}</p> : null}
                 </div>
               </div>
 
@@ -233,7 +241,7 @@ export function PublicFarmerProfile({
                   <small>
                     {primaryListing
                       ? t("currentLots", {
-                          count: formatNumber(listings.length, locale),
+                          count: listingCount,
                           lots: listings.length === 1 ? t("lot") : t("lots"),
                           crops: cropList(profile.crops, locale, t),
                         })
@@ -281,7 +289,7 @@ export function PublicFarmerProfile({
               </div>
               {listings.length ? (
                 <div className="public-farmer-featured-grid">
-                  {listings.slice(0, 2).map((listing) => (
+                  {listings.map((listing) => (
                     <Link
                       className="public-farmer-featured-card"
                       href={isExample ? "/marketplace/demo" : `/marketplace/${listing.id}`}
@@ -495,12 +503,14 @@ export function PublicFarmerProfile({
                 </span>
                 <span>
                   <Store size={20} aria-hidden="true" />
-                  <span><strong>{t("activeLots", { count: formatNumber(listings.length, locale), lots: listings.length === 1 ? t("lot") : t("lots") })}</strong><small>{t("publicProduce")}</small></span>
+                  <span><strong>{t("activeLots", { count: listingCount, lots: listings.length === 1 ? t("lot") : t("lots") })}</strong><small>{t("publicProduce")}</small></span>
                 </span>
-                <span>
-                  <Users size={20} aria-hidden="true" />
-                  <span><strong>{networkLabel(profile, locale, t)}</strong><small>{t("communityNetwork")}</small></span>
-                </span>
+                {network ? (
+                  <span>
+                    <Users size={20} aria-hidden="true" />
+                    <span><strong>{network}</strong><small>{t("communityNetwork")}</small></span>
+                  </span>
+                ) : null}
                 <span>
                   <Star size={20} aria-hidden="true" />
                   <span><strong>{reviews.length ? formatNumber(averageRating, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : t("newRating")}</strong><small>{t("purchaseReputation")}</small></span>
@@ -516,6 +526,27 @@ export function PublicFarmerProfile({
                 <MessageCircle size={17} aria-hidden="true" />
                 {primaryListing ? t("sendEnquiry") : t("browseMarketplace")}
               </Link>
+              {details && (details.farmAddress || details.googleMapsUrl || details.contactPhone) ? (
+                <div className="public-farmer-contact-details">
+                  {details.farmAddress ? (
+                    <div>
+                      <strong>{t("farmAddress")}</strong>
+                      <p dir="auto">{details.farmAddress}</p>
+                    </div>
+                  ) : null}
+                  {details.googleMapsUrl ? (
+                    <a href={details.googleMapsUrl} target="_blank" rel="noopener noreferrer">
+                      <MapPin size={16} aria-hidden="true" /> {t("openGoogleMaps")}
+                    </a>
+                  ) : null}
+                  {details.contactPhone ? (
+                    <a href={`tel:${details.contactPhone}`}>
+                      <Phone size={16} aria-hidden="true" />
+                      <bdi>{details.contactPhone}</bdi>
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="social-link-row public-farmer-social-links">
                 {approvedSocialLinks.length ? approvedSocialLinks.map(([network, url]) => (
                   <a href={url} key={network} target="_blank" rel="noopener noreferrer">
@@ -523,7 +554,34 @@ export function PublicFarmerProfile({
                   </a>
                 )) : <span className="form-helper">{t("noApprovedSocialLinks")}</span>}
               </div>
+              {details?.verificationLinks.length ? (
+                <div className="public-farmer-verification-links">
+                  <h3>{t("farmerReferences")}</h3>
+                  <div className="social-link-row public-farmer-social-links">
+                    {details.verificationLinks.map(({ label, url }) => (
+                      <a href={url} key={`${label}:${url}`} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink size={14} aria-hidden="true" /> <bdi>{label}</bdi>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </section>
+
+            {details?.connections.length ? (
+              <section className="card public-farmer-aside-card">
+                <h2>{t("mutualConnections")}</h2>
+                <ul className="public-farmer-connections">
+                  {details.connections.map(({ handle, fullName }) => (
+                    <li key={handle}>
+                      <Link href={`/profile/${handle}`}>
+                        <Users size={16} aria-hidden="true" /> <bdi>{fullName}</bdi>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
           </aside>
         </div>
 

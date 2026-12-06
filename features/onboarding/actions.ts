@@ -317,6 +317,9 @@ export async function finalizeOnboardingAction(
   });
   if (error) {
     const latest = await readProgress(supabase, user.id);
+    if (error.code === "23505" && error.details === "HANDLE_CONFLICT") {
+      return { ok: false, code: "HANDLE_CONFLICT", revision: latest.row?.revision ?? null };
+    }
     const code = error.code === "40001" ? "REVISION_CONFLICT" : "INTERNAL_ERROR";
     return { ok: false, code, revision: latest.row?.revision ?? null };
   }

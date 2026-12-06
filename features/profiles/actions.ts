@@ -1,22 +1,30 @@
 "use server";
 
-import { profileSchema } from "./schemas";
+import { editableProfileSchema, profileSchema } from "./schemas";
 import { recordProductEvent } from "@/features/analytics/events";
 import { requireUser } from "@/features/auth/require-user";
 import { createClient } from "@/lib/supabase/server";
-import { isSupportedOwnedSocialProfileUrl } from "@/features/profile-agent/social-link-policy";
 import {
   isTrustedOAuthAvatarUrl,
   trustedOAuthAvatarForUser,
 } from "./oauth-avatar";
 
+function handleConflict() {
+  return {
+    ok: false as const,
+    code: "HANDLE_CONFLICT" as const,
+    message: "That public handle is already in use. Choose a different handle.",
+  };
+}
+
 export async function saveProfileAction(input: unknown) {
-  const parsed = profileSchema.safeParse(input);
+  const user = await requireUser({ allowIncomplete: true });
+  const schema = user.profile.onboardingComplete ? editableProfileSchema : profileSchema;
+  const parsed = schema.safeParse(input);
   if (!parsed.success) {
     return { ok: false as const, message: parsed.error.issues[0]?.message };
   }
 
-  const user = await requireUser({ allowIncomplete: true });
   if (user.demo) {
     return { ok: true as const, demo: true };
   }
@@ -32,8 +40,9 @@ export async function saveProfileAction(input: unknown) {
     const { error } = await supabase.rpc("complete_legacy_onboarding", {
       profile_input: parsed.data,
     });
+    if (error?.code === "23505") return handleConflict();
     if (error?.code === "PGRST202") {
-      const { error: legacyError } = await supabase
+      const { data: saved, error: legacyError } = await supabase
         .from("profiles")
         .update({
           full_name: parsed.data.fullName,
@@ -60,11 +69,14 @@ export async function saveProfileAction(input: unknown) {
           onboarding_complete: true,
           updated_at: new Date().toISOString(),
         })
-        .eq("id", user.id);
-      if (!legacyError) {
+        .eq("id", user.id)
+        .select("id")
+        .maybeSingle();
+      if (!legacyError && saved) {
         await recordProductEvent(user.id, "profile_completed");
       }
-      return legacyError
+      if (legacyError?.code === "23505") return handleConflict();
+      return legacyError || !saved
         ? {
             ok: false as const,
             message:
@@ -88,12 +100,12 @@ export async function saveProfileAction(input: unknown) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.from("profiles").update({
+  const { data: saved, error } = await supabase.from("profiles").update({
     full_name: parsed.data.fullName,
     handle: parsed.data.handle,
     district: parsed.data.district,
     state: parsed.data.state,
-    crops: parsed.data.crops,
+    ...(parsed.data.crops ? { crops: parsed.data.crops } : {}),
     bio: parsed.data.bio,
     ...(parsed.data.preferredLanguage
       ? { preferred_language: parsed.data.preferredLanguage }
@@ -112,9 +124,10 @@ export async function saveProfileAction(input: unknown) {
     facebook_url: parsed.data.socialLinks.facebook ?? null,
     youtube_url: parsed.data.socialLinks.youtube ?? null,
     updated_at: new Date().toISOString(),
-  }).eq("id", user.id);
+  }).eq("id", user.id).select("id").maybeSingle();
 
-  return error
+  if (error?.code === "23505") return handleConflict();
+  return error || !saved
     ? {
         ok: false as const,
         message: "The profile could not be saved. Please try again.",
@@ -229,47 +242,17 @@ export async function savePublicProfileAction(enabled: boolean) {
   }
 
   const supabase = await createClient();
-  if (enabled) {
-    const current = await supabase
-      .from("profiles")
-      .select("linkedin_url, instagram_url, facebook_url, youtube_url")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (current.error) {
-      return {
-        ok: false as const,
-        message: "The public profile setting could not be saved. Please try again.",
-      };
-    }
-    if (
-      !current.data ||
-      ![
-        ["linkedin", current.data.linkedin_url],
-        ["instagram", current.data.instagram_url],
-        ["facebook", current.data.facebook_url],
-        ["youtube", current.data.youtube_url],
-      ].some(
-        ([sourceType, sourceUrl]) =>
-          typeof sourceUrl === "string" &&
-          isSupportedOwnedSocialProfileUrl(sourceUrl, sourceType ?? ""),
-      )
-    ) {
-      return {
-        ok: false as const,
-        message:
-          "Add at least one LinkedIn, Instagram, Facebook or YouTube link before publishing your Farmer profile.",
-      };
-    }
-  }
-  const { error } = await supabase
+  const { data: saved, error } = await supabase
     .from("profiles")
     .update({
       public_profile_enabled: enabled,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", user.id);
+    .eq("id", user.id)
+    .select("id")
+    .maybeSingle();
 
-  return error
+  return error || !saved
     ? {
         ok: false as const,
         message: "The public profile setting could not be saved. Please try again.",

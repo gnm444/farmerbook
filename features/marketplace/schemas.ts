@@ -17,7 +17,15 @@ export const listingSchema = z.object({
   availableUntil: z.string().trim().min(2).max(80),
   grade: z.string().trim().min(2).max(80),
   deliveryOptions: z.array(z.string().trim().min(2).max(80)).min(1).max(5),
-  deliveryRadiusKm: z.coerce.number().int().positive().max(2000).optional(),
+  deliveryRadiusKm: z.preprocess(
+    (value) =>
+      value === null || (typeof value === "string" && !value.trim())
+        ? undefined
+        : value,
+    z.union([z.number(), z.string()])
+      .pipe(z.coerce.number<string | number>().int().min(1).max(2000))
+      .optional(),
+  ),
   certifications: z.array(z.string().trim().min(2).max(80)).max(8),
 });
 

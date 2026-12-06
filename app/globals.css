@@ -4425,6 +4425,14 @@ img {
 
 .share-profile-control {
   display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.share-profile-fallback {
+  width: min(100%, 22rem);
 }
 
 .person-name {
@@ -7420,6 +7428,39 @@ img {
   border-top: 1px solid var(--line);
   padding-top: 9px;
   text-transform: capitalize;
+}
+
+.public-farmer-contact-details,
+.public-farmer-connections {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.public-farmer-contact-details p {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.public-farmer-contact-details a,
+.public-farmer-connections a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.public-farmer-verification-links {
+  margin-top: 18px;
+}
+
+.public-farmer-verification-links .public-farmer-social-links a {
+  text-transform: none;
+  overflow-wrap: anywhere;
 }
 
 .public-farmer-cta {

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import {
   isSellerRole,
   requireUser,
@@ -14,6 +15,13 @@ import {
   listingStatusSchema,
 } from "./schemas";
 import { isOrganicCertificationClaim } from "@/features/profiles/organic-certification";
+
+async function refreshPublicListingPages(listingId: string, handle: string) {
+  await Promise.allSettled(
+    ["/marketplace", `/marketplace/${listingId}`, `/profile/${handle}`, `/store/${handle}`]
+      .map(async (path) => revalidatePath(path)),
+  );
+}
 
 export async function createListingAction(input: unknown) {
   const parsed = listingSchema.safeParse(input);
@@ -71,12 +79,16 @@ export async function createListingAction(input: unknown) {
     .select("id")
     .single();
 
-  return error
-    ? {
-        ok: false as const,
-        message: "The listing could not be created. Please try again.",
-      }
-    : { ok: true as const, demo: false, listingId: data.id as string };
+  if (error) {
+    return {
+      ok: false as const,
+      message: "The listing could not be created. Please try again.",
+    };
+  }
+
+  const listingId = data.id as string;
+  await refreshPublicListingPages(listingId, user.profile.handle);
+  return { ok: true as const, demo: false, listingId };
 }
 
 export async function updateListingStatusAction(input: unknown) {
@@ -95,21 +107,26 @@ export async function updateListingStatusAction(input: unknown) {
   if (user.demo) return { ok: true as const, demo: true };
 
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("produce_listings")
     .update({
       status: parsed.data.status,
       updated_at: new Date().toISOString(),
     })
     .eq("id", parsed.data.listingId)
-    .eq("farmer_id", user.id);
+    .eq("farmer_id", user.id)
+    .select("id")
+    .maybeSingle();
 
-  return error
-    ? {
-        ok: false as const,
-        message: "The listing status could not be changed. Please try again.",
-      }
-    : { ok: true as const, demo: false };
+  if (error || !data) {
+    return {
+      ok: false as const,
+      message: "The listing status could not be changed. Please try again.",
+    };
+  }
+
+  await refreshPublicListingPages(data.id as string, user.profile.handle);
+  return { ok: true as const, demo: false };
 }
 
 export async function createMarketEnquiryAction(input: unknown) {
