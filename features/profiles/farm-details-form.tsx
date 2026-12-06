@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { useTranslations } from "@/components/locale-provider";
 import type { FarmDetails } from "./farm-details";
 import { saveFarmDetailsAction } from "./farm-details-actions";
 
 const maximumLinks = 6;
+const subscribeToHydration = () => () => {};
 
 export function FarmDetailsForm({ details }: { details: FarmDetails | null }) {
   const t = useTranslations("settings");
@@ -19,6 +20,7 @@ export function FarmDetailsForm({ details }: { details: FarmDetails | null }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
 
   function updateLink(id: string, field: "label" | "url", value: string) {
     setLinks((current) =>
@@ -29,6 +31,7 @@ export function FarmDetailsForm({ details }: { details: FarmDetails | null }) {
   return (
     <form
       className="card settings-card form-stack"
+      method="post"
       onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -151,7 +154,7 @@ export function FarmDetailsForm({ details }: { details: FarmDetails | null }) {
         ) : null}
       </fieldset>
       <div>
-        <button className="button" type="submit" disabled={isPending}>
+        <button className="button" type="submit" disabled={!hydrated || isPending}>
           {isPending ? common("saving") : t("saveFarmDetails")}
         </button>
       </div>

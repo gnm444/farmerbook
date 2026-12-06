@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "@/components/locale-provider";
 import { FarmDetailsForm } from "@/features/profiles/farm-details-form";
@@ -8,6 +9,17 @@ const save = vi.hoisted(() => vi.fn(async () => ({ ok: true })));
 vi.mock("@/features/profiles/farm-details-actions", () => ({ saveFarmDetailsAction: save }));
 
 describe("owner farm details", () => {
+  it("prevents a browser fallback from putting farm details in the URL", () => {
+    const html = renderToString(
+      <LocaleProvider locale="en-IN" messages={englishMessages}>
+        <FarmDetailsForm details={null} />
+      </LocaleProvider>,
+    );
+
+    expect(html).toContain('method="post"');
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled=""/);
+  });
+
   it("saves the location, public contact, and a reference link without opting in connections", async () => {
     render(
       <LocaleProvider locale="en-IN" messages={englishMessages}>
