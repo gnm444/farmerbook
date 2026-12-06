@@ -7,10 +7,14 @@ test("Featured Farmers collection presents a sourced historical story", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: "Featured Farmers" }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "L. Narayana Reddy" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Sandeep Dasari" })).toBeVisible();
-  await expect(page.getByText("1 social account")).toBeVisible();
-  await expect(page.getByText(/Historical profile · archival video/i)).toBeVisible();
+  const historical = page.getByRole("article").filter({
+    has: page.getByRole("heading", { name: "L. Narayana Reddy", exact: true }),
+  });
+  const current = page.getByRole("article").filter({
+    has: page.getByRole("heading", { name: "Sandeep Dasari", exact: true }),
+  });
+  await expect(historical.getByText("Historical profile · archival video", { exact: true })).toBeVisible();
+  await expect(current.getByText("1 social account", { exact: true })).toBeVisible();
   await expect(page.getByText(/verified member/i)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /message|buy|enquire/i })).toHaveCount(0);
   const hasHorizontalOverflow = await page.evaluate(

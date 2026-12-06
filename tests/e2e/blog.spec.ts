@@ -1,8 +1,20 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const slug = "calculated-transition-to-natural-farming";
 const gheeSlug = "ghee-purity-five-evidence-checks";
 const traceabilitySlug = "food-traceability-beyond-a-trust-badge";
+
+async function expectArticleInIndex(page: Page, name: RegExp, slug: string) {
+  await page.goto("/blog");
+  const article = page.getByRole("link", { name });
+  const next = page.getByRole("link", { name: "Next page", exact: true });
+  while (!(await article.count()) && (await next.count())) {
+    const href = await next.getAttribute("href");
+    if (!href) break;
+    await page.goto(href);
+  }
+  await expect(article).toHaveAttribute("href", `/blog/${slug}`);
+}
 
 test("public farming blog publishes the reviewed transition article", async ({ page }) => {
   const collection = await page.goto("/blog");
@@ -10,9 +22,7 @@ test("public farming blog publishes the reviewed transition article", async ({ p
   await expect(
     page.getByRole("heading", { level: 1, name: "FarmerBook articles and field notes" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: /safe.*habit can carry the biggest risk/i }).first(),
-  ).toHaveAttribute("href", `/blog/${slug}`);
+  await expectArticleInIndex(page, /safe.*habit can carry the biggest risk/i, slug);
 
   const article = await page.goto(`/blog/${slug}`);
   expect(article?.status()).toBe(200);
@@ -48,11 +58,8 @@ test("Telugu selection shows the editorially reviewed Telugu original", async ({
 });
 
 test("community food posts become cited, language-aware articles", async ({ page }) => {
-  await page.goto("/blog");
-  await expect(page.getByRole("link", { name: /five checks that turn concern into evidence/i }))
-    .toHaveAttribute("href", `/blog/${gheeSlug}`);
-  await expect(page.getByRole("link", { name: /traceability is a chain/i }))
-    .toHaveAttribute("href", `/blog/${traceabilitySlug}`);
+  await expectArticleInIndex(page, /five checks that turn concern into evidence/i, gheeSlug);
+  await expectArticleInIndex(page, /traceability is a chain/i, traceabilitySlug);
 
   await page.goto(`/blog/${gheeSlug}`);
   await expect(page.getByRole("heading", { name: "What the shared Tirupati video says" }))

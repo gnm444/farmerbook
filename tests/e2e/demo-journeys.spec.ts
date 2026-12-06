@@ -10,7 +10,7 @@ test("visitor can understand all three FarmerBook segments", async ({ page }) =>
   await gotoInteractive(page, "/");
   await expect(
     page.getByRole("heading", {
-      name: "Grow what matters. Reach the people who need it.",
+      name: "Natural food, closer to the farm.",
     }),
   ).toBeVisible();
   await expect(
@@ -24,7 +24,7 @@ test("visitor can understand all three FarmerBook segments", async ({ page }) =>
   ).toBeVisible();
   await expect(
     page.getByRole("img", {
-      name: "Editorial photograph of an Indian farmer feeding free-range poultry on a rural farm",
+      name: "Farmer showing fresh vegetables to a customer beside a field, with fruit trees and a milk bottle nearby",
     }),
   ).toBeVisible();
 });
@@ -40,8 +40,9 @@ test("visitor sees an honest live market and a read-only fictional demo", async 
   ).toBeVisible();
   await expect(page.getByText("0 live harvest lots")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "No listings match yet" }),
+    page.getByRole("heading", { name: "Available from the FarmerBook network" }),
   ).toBeVisible();
+  await expect(page.getByText("FPO aggregated onion supply")).toHaveCount(0);
 
   await gotoInteractive(page, "/marketplace/demo");
   await expect(page.getByText(/Nothing here is a live offer/i)).toBeVisible();

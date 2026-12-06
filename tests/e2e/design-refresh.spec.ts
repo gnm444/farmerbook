@@ -8,7 +8,7 @@ test("public home uses the recovered Deccan editorial design without overflow", 
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Grow what matters. Reach the people who need it.",
+      name: "Natural food, closer to the farm.",
     }),
   ).toBeVisible();
   await expect(page.locator(".farm-hero-image")).toBeVisible();
