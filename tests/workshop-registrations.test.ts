@@ -38,10 +38,7 @@ import {
   verifyWorkshopNonce,
   workshopValueHash,
 } from "@/features/workshops/registration-crypto";
-import {
-  HARI_BABU_WORKSHOP_CLOSE_AT_UTC,
-  workshopRegistrationInputSchema,
-} from "@/features/workshops/registration-contracts";
+import { workshopRegistrationInputSchema } from "@/features/workshops/registration-contracts";
 import { isPublicPath } from "@/proxy";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
@@ -102,6 +99,8 @@ function deletionRequest(body: unknown, headers: Record<string, string> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-09T00:00:00.000Z"));
   vi.stubEnv("ENABLE_HARI_BABU_WORKSHOP", "true");
   vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "site-key");
   vi.stubEnv("TURNSTILE_SECRET_KEY", "turnstile-secret");
@@ -126,6 +125,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
 });
 
@@ -189,21 +189,16 @@ describe("public workshop registration API", () => {
     expect((await issueNonce()).status).toBe(404);
   });
 
-  it("closes nonce issuance and submissions at the exact India midnight cutoff", async () => {
-    vi.useFakeTimers();
-    try {
-      vi.setSystemTime(new Date(HARI_BABU_WORKSHOP_CLOSE_AT_UTC));
-      const nonce = await issueNonce();
-      const submission = await register(registrationRequest(await validBody()));
-      expect(nonce.status).toBe(410);
-      expect(submission.status).toBe(410);
-      await expect(nonce.json()).resolves.toEqual({ error: "Workshop registration has closed." });
-      await expect(submission.json()).resolves.toEqual({ error: "Workshop registration has closed." });
-      expect(mocks.runtime).not.toHaveBeenCalled();
-      expect(mocks.register).not.toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
+  it("closes nonce issuance and submissions at midnight in India on 12 December", async () => {
+    vi.setSystemTime(new Date("2026-12-12T00:00:00.000+05:30"));
+    const nonce = await issueNonce();
+    const submission = await register(registrationRequest(await validBody()));
+    expect(nonce.status).toBe(410);
+    expect(submission.status).toBe(410);
+    await expect(nonce.json()).resolves.toEqual({ error: "Workshop registration has closed." });
+    await expect(submission.json()).resolves.toEqual({ error: "Workshop registration has closed." });
+    expect(mocks.runtime).not.toHaveBeenCalled();
+    expect(mocks.register).not.toHaveBeenCalled();
   });
 
   it("rejects cross-origin, oversized, unverified, and expired submissions", async () => {

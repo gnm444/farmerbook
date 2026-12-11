@@ -22,7 +22,6 @@ import { NATURAL_FARMER_REAL_PATRIOT_SATIRE_SLUG } from "@/features/blog/publish
 import {
   getWorkshopCopy,
   HARI_BABU_WORKSHOP_PATH,
-  HARI_BABU_WORKSHOP_POSTERS,
 } from "@/features/workshops/workshop-copy";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { getServerI18n } from "@/lib/i18n";
@@ -109,20 +108,10 @@ export default async function LandingPage() {
         {workshopEnabled ? (
           <section className={workshopStyles.homePromo} aria-labelledby="home-workshop-heading" lang={workshopLocale}>
             <div className={`container ${workshopStyles.homePromoInner}`}>
-              <div>
-                <p className={workshopStyles.eyebrow}>{workshopCopy.homeEyebrow}</p>
-                <h2 id="home-workshop-heading">{workshopCopy.homeTitle}</h2>
-                <p>{workshopCopy.homeBody}</p>
-                <Link className="button" href={HARI_BABU_WORKSHOP_PATH}>{workshopCopy.homeAction} →</Link>
-              </div>
-              <img
-                className={workshopStyles.homePromoPoster}
-                src={HARI_BABU_WORKSHOP_POSTERS[workshopLocale]}
-                alt={workshopCopy.posterAlt}
-                width={1122}
-                height={1402}
-                loading="lazy"
-              />
+              <p className={workshopStyles.eyebrow}>{workshopCopy.cancelledTitle}</p>
+              <h2 id="home-workshop-heading">{workshopCopy.homeTitle}</h2>
+              <p>{workshopCopy.cancellationNotice}</p>
+              <Link className="button" href={HARI_BABU_WORKSHOP_PATH}>{workshopCopy.cancellationAction}</Link>
             </div>
           </section>
         ) : null}

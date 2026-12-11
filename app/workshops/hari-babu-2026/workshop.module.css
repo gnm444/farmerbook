@@ -346,7 +346,7 @@
   justify-content: center;
 }
 
-.qrCard h3 {
+.qrCard h2 {
   margin: 12px 0 8px;
   color: var(--forest-950);
   font-size: 1.35rem;
@@ -548,10 +548,6 @@
 }
 
 .homePromoInner {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 26px;
   border: 1px solid rgba(45, 80, 22, 0.17);
   border-radius: 23px;
   padding: clamp(21px, 4vw, 38px);
@@ -573,15 +569,6 @@
   margin: 0 0 19px;
   color: var(--muted);
   line-height: 1.6;
-}
-
-.homePromoPoster {
-  display: block;
-  width: clamp(100px, 12vw, 160px);
-  height: auto;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  box-shadow: 0 8px 22px rgba(45, 80, 22, 0.12);
 }
 
 @media (max-width: 1050px) {
@@ -637,8 +624,7 @@
   }
 
   .purposeGrid,
-  .formGrid,
-  .homePromoInner {
+  .formGrid {
     grid-template-columns: 1fr;
   }
 
@@ -658,9 +644,5 @@
 
   .submit {
     width: 100%;
-  }
-
-  .homePromoPoster {
-    display: none;
   }
 }

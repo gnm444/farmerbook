@@ -7,7 +7,7 @@ export const HARI_BABU_WORKSHOP_CONSENT_VERSION = "hari-babu-2026-v1";
 export const HARI_BABU_WORKSHOP_TURNSTILE_ACTION =
   "hari_babu_workshop_registration";
 // Dec 24 2026 and Mar 24 2027, both at 00:00 India Standard Time.
-export const HARI_BABU_WORKSHOP_CLOSE_AT_UTC = "2026-12-23T18:30:00.000Z";
+export const HARI_BABU_WORKSHOP_CLOSE_AT_UTC = "2026-12-11T18:30:00.000Z";
 export const HARI_BABU_WORKSHOP_PURGE_AT_UTC = "2027-03-23T18:30:00.000Z";
 
 export function isWorkshopRegistrationClosed(now = Date.now()) {

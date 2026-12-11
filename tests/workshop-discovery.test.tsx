@@ -33,12 +33,13 @@ beforeEach(() => {
 });
 
 describe("workshop home discovery", () => {
-  it("shows a Hindi workshop link and matching poster when enabled", async () => {
+  it("shows a Hindi cancellation notice and links to the workshop when enabled", async () => {
     mocks.locale = "hi-IN";
     const html = renderToStaticMarkup(await LandingPage());
     expect(html).toContain("सुखवासी हरि बाबू के साथ प्राकृतिक किसानों की कार्यशाला");
     expect(html).toContain('href="/workshops/hari-babu-2026"');
-    expect(html).toContain("hari-babu-workshop-2026-hindi.png");
+    expect(html).toContain("कार्यशाला रद्द");
+    expect(html).not.toContain("hari-babu-workshop-2026-hindi.png");
   });
 
   it("removes the workshop promotion when disabled", async () => {

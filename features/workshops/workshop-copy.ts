@@ -10,6 +10,10 @@ export const HARI_BABU_WORKSHOP_POSTERS: Record<WorkshopLocale, string> = {
 
 const english = {
   nav: "Farmers' workshop",
+  cancelledTitle: "Workshop cancelled",
+  cancellationNotice:
+    "The workshop scheduled for 23 December 2026 has been cancelled due to a personal emergency.",
+  cancellationAction: "Read the cancellation notice",
   homeEyebrow: "23 December 2026 · National Farmers' Day",
   homeTitle: "A natural farmers' workshop with Sukhavasi Hari Babu",
   homeBody:
@@ -110,6 +114,10 @@ export type WorkshopCopy = typeof english;
 
 const telugu: WorkshopCopy = {
   nav: "ప్రకృతి రైతుల సమ్మేళనం",
+  cancelledTitle: "సమ్మేళనం రద్దు",
+  cancellationNotice:
+    "వ్యక్తిగత అత్యవసర పరిస్థితి కారణంగా 23 డిసెంబర్ 2026న జరగాల్సిన సమ్మేళనం రద్దయింది.",
+  cancellationAction: "రద్దు ప్రకటన చూడండి",
   homeEyebrow: "23 డిసెంబర్ 2026 · జాతీయ రైతు దినోత్సవం",
   homeTitle: "సుఖవాసి హరి బాబు ప్రకృతి రైతుల సమ్మేళనం",
   homeBody:
@@ -205,6 +213,10 @@ const telugu: WorkshopCopy = {
 };
 
 const hindi: WorkshopCopy = {
+  cancelledTitle: "कार्यशाला रद्द",
+  cancellationNotice:
+    "व्यक्तिगत आपात स्थिति के कारण 23 दिसंबर 2026 को होने वाली कार्यशाला रद्द कर दी गई है।",
+  cancellationAction: "रद्द होने की सूचना पढ़ें",
   nav: "किसान कार्यशाला",
   homeEyebrow: "23 दिसंबर 2026 · राष्ट्रीय किसान दिवस",
   homeTitle: "सुखवासी हरि बाबू के साथ प्राकृतिक किसानों की कार्यशाला",
