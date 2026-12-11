@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { loadFeaturedFarmerPublications } from "@/features/featured-farmers/queries";
 import { loadBlogPublications } from "@/features/blog/queries";
+import { NATURAL_FARMERS_CONVERGENCE_PATH } from "@/features/workshops/convergence";
 import { getSiteUrl } from "@/lib/env";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 
@@ -18,6 +19,7 @@ const publicPaths = [
   "/pledge",
   "/data-deletion",
   "/blog",
+  NATURAL_FARMERS_CONVERGENCE_PATH,
 ] as const;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

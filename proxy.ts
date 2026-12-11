@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { NATURAL_FARMERS_CONVERGENCE_PATH } from "@/features/workshops/convergence";
 import { isDemoMode, isSupabaseConfigured } from "@/lib/env";
 
 const publicPrefixes = [
@@ -41,6 +42,7 @@ const publicPrefixes = [
   "/farm-visits",
   "/workshops",
   "/api/workshops",
+  NATURAL_FARMERS_CONVERGENCE_PATH,
 ];
 
 export function isPublicPath(pathname: string) {
